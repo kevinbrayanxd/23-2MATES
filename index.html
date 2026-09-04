@@ -1,360 +1,856 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>23+2mates | Panel de Estudiantes</title>
-    <!-- Firebase SDK -->
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>⚡ JARVIS 4.0 - Kevin</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    /* ---------- RESET Y BASE ---------- */
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', 'Courier New', monospace; }
+    body { background: #0a0a0a; color: #e0e0e0; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 10px; overflow-x: hidden; }
+    
+    /* FONDO DE PARTÍCULAS (CANVAS) */
+    #particles-canvas {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0;
+      pointer-events: none;
+    }
 
-        body {
-            background: linear-gradient(135deg, #0b2b26 0%, #1a4d3e 100%);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            min-height: 100vh;
-            padding: 20px;
-        }
+    /* ---------- LOGIN ---------- */
+    #loginScreen {
+      position: relative; z-index: 10;
+      background: rgba(10, 10, 30, 0.85); backdrop-filter: blur(15px);
+      border: 2px solid #00f0ff; border-radius: 30px; padding: 40px 30px;
+      width: 100%; max-width: 380px; box-shadow: 0 0 60px #00f0ff33, inset 0 0 30px #00f0ff11;
+      text-align: center;
+    }
+    #loginScreen h1 { font-size: 32px; font-weight: 300; letter-spacing: 5px; color: #00f0ff; text-shadow: 0 0 30px #00f0ff; }
+    #loginScreen .sub { color: #8a8aaa; margin-bottom: 30px; letter-spacing: 3px; font-size: 14px; border-bottom: 1px solid #00f0ff33; padding-bottom: 15px; }
+    #loginScreen input { width: 100%; padding: 18px; background: #111122; border: 1px solid #00f0ff55; border-radius: 15px; color: #fff; font-size: 22px; text-align: center; letter-spacing: 10px; outline: none; transition: 0.3s; }
+    #loginScreen input:focus { border-color: #00f0ff; box-shadow: 0 0 30px #00f0ff44; }
+    #loginScreen button { margin-top: 25px; width: 100%; padding: 18px; background: #00f0ff; border: none; border-radius: 15px; font-weight: bold; font-size: 20px; color: #0a0a1a; cursor: pointer; transition: 0.3s; box-shadow: 0 0 30px #00f0ff66; }
+    #loginScreen button:active { transform: scale(0.95); }
+    .error-msg { color: #ff4466; margin-top: 15px; height: 25px; }
 
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-        }
+    /* ---------- APP PRINCIPAL ---------- */
+    #mainApp { display: none; width: 100%; max-width: 1200px; position: relative; z-index: 5; }
+    
+    /* HEADER */
+    .header { display: flex; justify-content: space-between; align-items: center; padding: 15px 25px; background: rgba(10,10,30,0.7); backdrop-filter: blur(10px); border-radius: 20px; border: 1px solid #00f0ff55; margin-bottom: 25px; flex-wrap: wrap; gap: 10px; }
+    .header h2 { color: #00f0ff; text-shadow: 0 0 20px #00f0ff66; font-weight: 300; letter-spacing: 2px; font-size: 24px; }
+    .header h2 i { margin-right: 10px; }
+    .header h2 span { color: #fff; font-weight: 600; }
+    .header .logout-btn { background: transparent; border: 1px solid #ff4466; color: #ff4466; padding: 8px 22px; border-radius: 30px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+    .header .logout-btn:active { background: #ff4466; color: #0a0a0a; }
 
-        /* Login box */
-        .login-box, .welcome-box {
-            background: white;
-            border-radius: 32px;
-            padding: 30px;
-            margin-top: 40px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
-        }
+    /* TABS */
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 25px; }
+    .tab-btn { background: transparent; border: 1px solid #2a2a4a; padding: 12px 20px; border-radius: 40px; color: #aaa; font-weight: 600; font-size: 14px; cursor: pointer; flex: 1 1 auto; text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.3s; }
+    .tab-btn i { font-size: 16px; }
+    .tab-btn.active { background: #00f0ff22; border-color: #00f0ff; color: #00f0ff; box-shadow: 0 0 30px #00f0ff22; }
+    .tab-btn:active { transform: scale(0.95); }
 
-        h1 {
-            color: #0b2b26;
-            font-size: 2rem;
-            text-align: center;
-            margin-bottom: 10px;
-        }
+    /* MODULES */
+    .module { display: none; background: rgba(10,10,30,0.6); backdrop-filter: blur(10px); border: 1px solid #2a2a4a; border-radius: 25px; padding: 25px 20px; animation: fadeUp 0.4s ease; }
+    .module.active { display: block; }
+    @keyframes fadeUp { 0% { opacity: 0; transform: translateY(20px) scale(0.98); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+    .module h3 { color: #f0f0ff; font-weight: 300; letter-spacing: 2px; border-bottom: 1px solid #2a2a4a; padding-bottom: 15px; margin-bottom: 20px; font-size: 20px; }
+    .module h3 i { color: #00f0ff; margin-right: 12px; }
 
-        .sub {
-            text-align: center;
-            color: #2d6a4f;
-            margin-bottom: 30px;
-        }
+    /* INPUT GROUPS */
+    .input-group { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 25px; background: rgba(0,0,0,0.3); padding: 18px; border-radius: 18px; border: 1px solid #1a1a3a; }
+    .input-group input, .input-group textarea, .input-group select { flex: 1 1 150px; padding: 14px 16px; background: #111122; border: 1px solid #2a2a4a; border-radius: 12px; color: #fff; font-size: 14px; outline: none; transition: 0.3s; min-width: 120px; }
+    .input-group input:focus, .input-group select:focus { border-color: #00f0ff; box-shadow: 0 0 20px #00f0ff22; }
+    .input-group button { padding: 14px 28px; background: #00f0ff; border: none; border-radius: 12px; font-weight: bold; color: #0a0a1a; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 15px; transition: 0.2s; flex: 1 1 auto; justify-content: center; }
+    .input-group button:active { transform: scale(0.95); background: #00d4e6; }
 
-        .form-group {
-            margin-bottom: 20px;
-        }
+    /* CARDS */
+    .item-list { display: flex; flex-direction: column; gap: 12px; }
+    .item-card { background: #12122a; border-left: 5px solid #00f0ff; padding: 15px 18px; border-radius: 14px; border: 1px solid #1e1e3a; display: flex; flex-direction: column; gap: 10px; transition: 0.2s; }
+    .item-card:hover { border-color: #00f0ff88; background: #18183a; }
+    .card-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .item-info { flex: 2; }
+    .item-info .title { font-weight: 600; color: #f0f0ff; font-size: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .item-info .meta { font-size: 13px; color: #8a8aaa; display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+    .item-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .item-actions button { background: transparent; border: none; color: #7a7a9a; cursor: pointer; font-size: 18px; padding: 6px 10px; border-radius: 8px; transition: 0.2s; }
+    .item-actions .edit-btn { color: #ffaa44; }
+    .item-actions .done-btn { color: #4ae0a0; }
+    .item-actions .delete-btn { color: #ff4466; }
+    .item-actions button:active { background: #ffffff11; }
 
-        label {
-            display: block;
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: #1f3b34;
-        }
+    /* BADGES */
+    .badge { font-size: 11px; font-weight: bold; padding: 4px 14px; border-radius: 30px; display: inline-block; }
+    .badge-high { background: #ff446633; color: #ff4466; border: 1px solid #ff446688; }
+    .badge-medium { background: #ffaa0033; color: #ffaa00; border: 1px solid #ffaa0088; }
+    .badge-low { background: #4ae0a033; color: #4ae0a0; border: 1px solid #4ae0a088; }
+    .badge-done { background: #4ae0a033; color: #4ae0a0; border: 1px solid #4ae0a088; text-decoration: line-through; }
+    .badge-late { background: #ff446655; color: #ff4466; border: 1px solid #ff4466; animation: pulse 1s infinite; }
+    .badge-now { background: #ffaa0055; color: #ffaa00; border: 1px solid #ffaa00; animation: pulse 0.8s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
 
-        input {
-            width: 100%;
-            padding: 14px 16px;
-            font-size: 1rem;
-            border: 1.5px solid #ccd5ae;
-            border-radius: 28px;
-            font-family: inherit;
-        }
+    /* DASHBOARD STATS */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; margin-bottom: 25px; }
+    .stat-card { background: #111122; border: 1px solid #2a2a4a; border-radius: 16px; padding: 18px; text-align: center; }
+    .stat-card .num { font-size: 32px; font-weight: bold; color: #00f0ff; text-shadow: 0 0 20px #00f0ff44; }
+    .stat-card .label { font-size: 12px; color: #7a7a9a; letter-spacing: 1px; margin-top: 5px; }
 
-        input:focus {
-            outline: none;
-            border-color: #2a9d8f;
-        }
+    /* POMODORO */
+    .pomodoro-box { text-align: center; background: #0a0a1a; border-radius: 100px; padding: 30px 20px; border: 1px solid #00f0ff44; max-width: 400px; margin: 0 auto 20px; }
+    .pomodoro-box .timer { font-size: 64px; font-weight: bold; color: #00f0ff; text-shadow: 0 0 40px #00f0ff44; letter-spacing: 5px; font-family: 'Courier New', monospace; }
+    .pomodoro-box .phase { color: #8a8aaa; font-size: 16px; letter-spacing: 2px; margin-top: 5px; }
+    .pomodoro-actions { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; }
+    .pomodoro-actions button { padding: 12px 30px; border-radius: 40px; border: none; font-weight: bold; font-size: 16px; cursor: pointer; background: #2a2a4a; color: #fff; transition: 0.2s; }
+    .pomodoro-actions .start-btn { background: #00f0ff; color: #0a0a1a; }
+    .pomodoro-actions .reset-btn { background: #ff4466; color: #fff; }
+    .pomodoro-actions button:active { transform: scale(0.95); }
 
-        button {
-            background: #f4a261;
-            color: #1f3b34;
-            border: none;
-            width: 100%;
-            padding: 14px;
-            font-size: 1.1rem;
-            font-weight: bold;
-            border-radius: 60px;
-            cursor: pointer;
-            margin-top: 10px;
-            transition: 0.2s;
-        }
+    /* HABITS */
+    .habit-item { display: flex; justify-content: space-between; align-items: center; background: #12122a; padding: 12px 18px; border-radius: 12px; border-left: 4px solid #ffaa00; margin-bottom: 8px; }
+    .habit-item .h-name { font-size: 16px; }
+    .habit-item .h-check { font-size: 24px; cursor: pointer; color: #5a5a7a; }
+    .habit-item .h-check.done { color: #4ae0a0; text-shadow: 0 0 20px #4ae0a066; }
 
-        button:hover {
-            background: #e76f51;
-            transform: translateY(-2px);
-        }
-
-        .error-message {
-            background: #ffe8d9;
-            color: #bc3900;
-            padding: 12px;
-            border-radius: 16px;
-            margin-top: 15px;
-            text-align: center;
-            font-size: 0.9rem;
-        }
-
-        /* Cards de grados */
-        .grade-card {
-            background: white;
-            border-radius: 24px;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            transition: transform 0.2s;
-        }
-
-        .grade-card:hover {
-            transform: translateY(-4px);
-        }
-
-        .grade-title {
-            font-size: 1.8rem;
-            font-weight: bold;
-            color: #0b2b26;
-            margin-bottom: 10px;
-        }
-
-        .schedule {
-            background: #e9f5f2;
-            padding: 10px 15px;
-            border-radius: 20px;
-            display: inline-block;
-            margin: 10px 0;
-            font-weight: bold;
-            color: #1e5e4a;
-        }
-
-        .whatsapp-btn {
-            display: inline-block;
-            background: #25D366;
-            color: white;
-            padding: 12px 24px;
-            border-radius: 40px;
-            text-decoration: none;
-            font-weight: bold;
-            margin-top: 15px;
-            transition: 0.2s;
-        }
-
-        .whatsapp-btn:hover {
-            background: #128C7E;
-            transform: scale(1.02);
-        }
-
-        .info-box {
-            background: #fef9e6;
-            border-left: 6px solid #f4a261;
-            padding: 18px;
-            border-radius: 20px;
-            margin: 25px 0;
-        }
-
-        .support {
-            background: #0b2b26;
-            color: white;
-            padding: 15px;
-            border-radius: 20px;
-            text-align: center;
-            margin-top: 30px;
-        }
-
-        .support a {
-            color: #f4a261;
-            text-decoration: none;
-            font-weight: bold;
-        }
-
-        .logout-btn {
-            background: #d62828;
-            margin-top: 20px;
-        }
-
-        .logout-btn:hover {
-            background: #9d1e1e;
-        }
-
-        .footer-note {
-            text-align: center;
-            color: #cce3de;
-            font-size: 0.8rem;
-            margin-top: 30px;
-        }
-    </style>
+    /* RESPONSIVE */
+    @media (max-width: 600px) {
+      .header h2 { font-size: 18px; }
+      .tab-btn { font-size: 12px; padding: 8px 10px; }
+      .input-group input { flex: 1 1 100%; }
+      .input-group button { width: 100%; }
+      .pomodoro-box .timer { font-size: 44px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
 </head>
 <body>
-<div class="container" id="app">
-    <!-- Pantalla de Login (se muestra solo si no está logueado) -->
-    <div id="loginScreen" style="display: block;">
-        <div class="login-box">
-            <h1>📐 23+2mates</h1>
-            <div class="sub">Acceso para estudiantes inscritos</div>
-            <form id="loginForm">
-                <div class="form-group">
-                    <label>📧 Correo electrónico</label>
-                    <input type="email" id="loginEmail" placeholder="tu@correo.com" required>
-                </div>
-                <div class="form-group">
-                    <label>🔐 Contraseña</label>
-                    <input type="password" id="loginPassword" placeholder="Contraseña asignada" required>
-                </div>
-                <button type="submit">🔓 INGRESAR AL PANEL</button>
-                <div id="loginError" class="error-message" style="display: none;"></div>
-            </form>
-        </div>
+
+<!-- CANVAS DE PARTÍCULAS -->
+<canvas id="particles-canvas"></canvas>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <h1>⚡ J.A.R.V.I.S.</h1>
+  <div class="sub">MECATRÓNICA · Kevin</div>
+  <input type="password" id="passInput" placeholder="· · · · · · · ·" maxlength="8" inputmode="numeric">
+  <button id="loginBtn"><i class="fas fa-unlock-alt"></i> ACCEDER</button>
+  <div class="error-msg" id="loginError"></div>
+  <div style="margin-top:15px; font-size:11px; color:#3a3a5a;">🔐 Solo para Kevin · v4.0</div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp">
+  <div class="header">
+    <h2><i class="fas fa-microchip"></i> JARVIS · <span>Kevin</span></h2>
+    <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Salir</button>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="tabDashboard"><i class="fas fa-chart-pie"></i> Panel</button>
+    <button class="tab-btn" data-tab="tabTareas"><i class="fas fa-tasks"></i> Tareas</button>
+    <button class="tab-btn" data-tab="tabPomodoro"><i class="fas fa-clock"></i> Pomodoro</button>
+    <button class="tab-btn" data-tab="tabHabits"><i class="fas fa-check-double"></i> Hábitos</button>
+    <button class="tab-btn" data-tab="tabProyectos"><i class="fas fa-project-diagram"></i> Proyectos</button>
+    <button class="tab-btn" data-tab="tabLibros"><i class="fas fa-book"></i> Libros</button>
+    <button class="tab-btn" data-tab="tabDiario"><i class="fas fa-pen-fancy"></i> Diario</button>
+  </div>
+
+  <!-- ========== DASHBOARD ========== -->
+  <div id="tabDashboard" class="module active">
+    <h3><i class="fas fa-crown"></i> Panel de Control</h3>
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card"><div class="num" id="statTotal">0</div><div class="label">Total Tareas</div></div>
+      <div class="stat-card"><div class="num" id="statPending">0</div><div class="label">Pendientes</div></div>
+      <div class="stat-card"><div class="num" id="statLate">0</div><div class="label">Atrasadas</div></div>
+      <div class="stat-card"><div class="num" id="statDone">0</div><div class="label">Completadas</div></div>
     </div>
-
-    <!-- Pantalla de Bienvenida (se muestra después de login exitoso) -->
-    <div id="welcomeScreen" style="display: none;">
-        <div class="welcome-box">
-            <h1>✨ ¡Bienvenido a 23+2mates! ✨</h1>
-            <div class="sub">Tu espacio de aprendizaje seguro</div>
-            
-            <div class="info-box">
-                <strong>📅 CALENDARIO:</strong> Empezamos el <strong>7 de junio</strong> y terminamos el <strong>28 de agosto</strong>.<br>
-                💰 <strong>Inversión:</strong> 5 soles por clase (pagas por clase asistida).<br>
-                🧮 <strong>2 meses de Matemáticas</strong> + <strong>1 mes de Programación</strong>.<br>
-                🎯 <strong>Una vez por semana</strong> para que aprendas tranquilo.
-            </div>
-
-            <!-- GRADO 1 -->
-            <div class="grade-card">
-                <div class="grade-title">📘 1er Grado de Secundaria</div>
-                <div class="schedule">📅 Martes · 2:00 PM - 4:00 PM</div>
-                <div>
-                    <a href="https://chat.whatsapp.com/IWdw3vP0cie46O9AXY0OR9" target="_blank" class="whatsapp-btn">
-                        💬 Unirme al Grupo de WhatsApp
-                    </a>
-                </div>
-            </div>
-
-            <!-- GRADO 2 -->
-            <div class="grade-card">
-                <div class="grade-title">📗 2do Grado de Secundaria</div>
-                <div class="schedule">📅 Jueves · 4:00 PM - 6:00 PM</div>
-                <div>
-                    <a href="https://chat.whatsapp.com/GJDhDXis9PbLQmgaX0ixqd" target="_blank" class="whatsapp-btn">
-                        💬 Unirme al Grupo de WhatsApp
-                    </a>
-                </div>
-            </div>
-
-            <!-- GRADO 3 -->
-            <div class="grade-card">
-                <div class="grade-title">📙 3er Grado de Secundaria</div>
-                <div class="schedule">📅 Viernes · 6:00 PM - 8:00 PM</div>
-                <div>
-                    <a href="https://chat.whatsapp.com/CxxQlrlHVGfDNJEtKZq7Ui" target="_blank" class="whatsapp-btn">
-                        💬 Unirme al Grupo de WhatsApp
-                    </a>
-                </div>
-            </div>
-
-            <!-- Soporte técnico -->
-            <div class="support">
-                <strong>🔧 ¿Problemas o consultas?</strong><br>
-                Escríbeme al WhatsApp: <a href="https://wa.me/51910241696" target="_blank">+51 910 241 696</a><br>
-                <small>Horario de respuesta: 9 AM - 8 PM</small>
-            </div>
-
-            <button id="logoutBtn" class="logout-btn">🚪 Cerrar sesión</button>
-        </div>
-        <div class="footer-note">
-            23+2mates · Reforzamiento escolar · Matemáticas + Programación
-        </div>
+    <div style="background:#111122; border-radius:15px; padding:15px; border:1px solid #2a2a4a; margin-bottom:15px;">
+      <p style="color:#7a7a9a;"><i class="fas fa-rocket"></i> Próxima tarea:</p>
+      <p id="nextTaskText" style="color:#00f0ff; font-weight:bold; font-size:18px;">Sin tareas pendientes</p>
     </div>
+    <div style="background:#111122; border-radius:15px; padding:15px; border:1px solid #2a2a4a;">
+      <p style="color:#7a7a9a;"><i class="fas fa-quote-right"></i> Frase del día:</p>
+      <p id="quoteText" style="color:#f0f0ff; font-style:italic; font-size:16px;">"La disciplina es el puente entre metas y logros."</p>
+    </div>
+    <div style="margin-top:15px; display:flex; gap:10px; flex-wrap:wrap;">
+      <button id="exportDataBtn" style="background:#00f0ff22; border:1px solid #00f0ff; color:#00f0ff; padding:10px 18px; border-radius:30px; cursor:pointer;"><i class="fas fa-download"></i> Exportar Datos</button>
+      <button id="importDataBtn" style="background:#ffaa0022; border:1px solid #ffaa00; color:#ffaa00; padding:10px 18px; border-radius:30px; cursor:pointer;"><i class="fas fa-upload"></i> Importar Datos</button>
+      <input type="file" id="importFileInput" accept=".json" style="display:none;">
+    </div>
+  </div>
+
+  <!-- ========== TAREAS ========== -->
+  <div id="tabTareas" class="module">
+    <h3><i class="fas fa-plus-circle"></i> Mis Tareas con Alarma</h3>
+    <div class="input-group">
+      <input type="text" id="tareaInput" placeholder="¿Qué hay que hacer?">
+      <input type="date" id="tareaFecha">
+      <input type="time" id="tareaHora">
+      <select id="tareaPrioridad">
+        <option value="Alta">🔴 Alta</option>
+        <option value="Media" selected>🟡 Media</option>
+        <option value="Baja">🟢 Baja</option>
+      </select>
+      <button id="addTareaBtn"><i class="fas fa-plus-circle"></i> Añadir</button>
+    </div>
+    <div class="item-list" id="tareasList"></div>
+  </div>
+
+  <!-- ========== POMODORO ========== -->
+  <div id="tabPomodoro" class="module">
+    <h3><i class="fas fa-hourglass-half"></i> Pomodoro · Enfoque</h3>
+    <div class="pomodoro-box">
+      <div class="timer" id="pomodoroTimer">25:00</div>
+      <div class="phase" id="pomodoroPhase">⏳ Enfoque</div>
+    </div>
+    <div class="pomodoro-actions">
+      <button class="start-btn" id="pomodoroStart"><i class="fas fa-play"></i> Iniciar</button>
+      <button id="pomodoroPause"><i class="fas fa-pause"></i> Pausa</button>
+      <button class="reset-btn" id="pomodoroReset"><i class="fas fa-redo"></i> Reiniciar</button>
+    </div>
+    <div style="margin-top:15px; text-align:center; color:#5a5a7a; font-size:14px;">
+      <span>25 min estudio · 5 min descanso</span>
+    </div>
+  </div>
+
+  <!-- ========== HÁBITOS ========== -->
+  <div id="tabHabits" class="module">
+    <h3><i class="fas fa-check-double"></i> Hábitos Diarios</h3>
+    <div class="input-group">
+      <input type="text" id="habitInput" placeholder="Nuevo hábito (ej: Leer 30min)">
+      <button id="addHabitBtn"><i class="fas fa-plus-circle"></i> Agregar</button>
+    </div>
+    <div id="habitsList"></div>
+    <div style="margin-top:10px; color:#5a5a7a; font-size:13px;"><i class="fas fa-sync"></i> Se reinicia automáticamente cada día</div>
+  </div>
+
+  <!-- ========== PROYECTOS ========== -->
+  <div id="tabProyectos" class="module">
+    <h3><i class="fas fa-rocket"></i> Proyectos</h3>
+    <div class="input-group">
+      <input type="text" id="proyNombre" placeholder="Nombre">
+      <input type="text" id="proyDesc" placeholder="Descripción">
+      <button id="addProyectoBtn"><i class="fas fa-plus-circle"></i> Crear</button>
+    </div>
+    <div class="item-list" id="proyectosList"></div>
+  </div>
+
+  <!-- ========== LIBROS ========== -->
+  <div id="tabLibros" class="module">
+    <h3><i class="fas fa-book-open"></i> Libros</h3>
+    <div class="input-group">
+      <input type="text" id="libroTitulo" placeholder="Título">
+      <input type="text" id="libroAutor" placeholder="Autor">
+      <input type="text" id="libroEstado" placeholder="Estado (leyendo, leído...)">
+      <button id="addLibroBtn"><i class="fas fa-plus-circle"></i> Agregar</button>
+    </div>
+    <div class="item-list" id="librosList"></div>
+  </div>
+
+  <!-- ========== DIARIO ========== -->
+  <div id="tabDiario" class="module">
+    <h3><i class="fas fa-feather-alt"></i> Diario Personal</h3>
+    <textarea class="diario-area" id="diarioTexto" style="width:100%; min-height:200px; background:#111122; border:1px solid #2a2a4a; border-radius:12px; color:#e0e0ff; padding:16px; font-size:15px; resize:vertical; outline:none;"></textarea>
+    <div class="diario-footer" style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; flex-wrap:wrap; gap:10px;">
+      <span style="color:#5a5a7a;"><i class="far fa-save"></i> Guardado automático</span>
+      <button id="limpiarDiarioBtn" style="background:#ff446622; border:1px solid #ff4466; color:#ff4466; padding:8px 20px; border-radius:30px; cursor:pointer;">Limpiar</button>
+    </div>
+  </div>
 </div>
 
 <script>
-    // Configuración de Firebase (TU MISMA CONFIGURACIÓN)
-    const firebaseConfig = {
-        apiKey: "AIzaSyBkjoQgMC_WAWcv-og89--_aPW0GeOVUvg",
-        authDomain: "mates23mas2.firebaseapp.com",
-        databaseURL: "https://mates23mas2-default-rtdb.firebaseio.com",
-        projectId: "mates23mas2",
-        storageBucket: "mates23mas2.firebasestorage.app",
-        messagingSenderId: "685919778436",
-        appId: "1:685919778436:web:f8138d0e28609b68c434d1"
-    };
+  (function() {
+    // ---------- CONTRASEÑA ----------
+    const CORRECT_PASS = '61564605';
+    const loginScreen = document.getElementById('loginScreen');
+    const mainApp = document.getElementById('mainApp');
+    const passInput = document.getElementById('passInput');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginError = document.getElementById('loginError');
+    const logoutBtn = document.getElementById('logoutBtn');
 
-    // Inicializar Firebase
-    firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
+    // ---------- PARTICULAS (FONDO) ----------
+    const canvas = document.getElementById('particles-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    class Particle {
+      constructor() { this.reset(); }
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 2 + 0.5;
+        this.speedX = (Math.random() - 0.5) * 0.5;
+        this.speedY = (Math.random() - 0.5) * 0.5;
+      }
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+        if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+      }
+      draw() {
+        ctx.fillStyle = '#00f0ff44';
+        ctx.shadowColor = '#00f0ff88';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    }
+    for (let i = 0; i < 60; i++) particles.push(new Particle());
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => { p.update(); p.draw(); });
+      // Dibujar líneas
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i+1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.sqrt(dx*dx + dy*dy);
+          if (dist < 150) {
+            ctx.strokeStyle = `rgba(0, 240, 255, ${0.15 * (1 - dist/150)})`;
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
 
-    // Elementos del DOM
-    const loginScreen = document.getElementById("loginScreen");
-    const welcomeScreen = document.getElementById("welcomeScreen");
-    const loginForm = document.getElementById("loginForm");
-    const loginError = document.getElementById("loginError");
-    const logoutBtn = document.getElementById("logoutBtn");
+    // ---------- LOGIN ----------
+    function login() {
+      const entered = passInput.value.trim();
+      if (entered === CORRECT_PASS) {
+        loginScreen.style.display = 'none';
+        mainApp.style.display = 'block';
+        loginError.textContent = '';
+        passInput.value = '';
+        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+        cargarTodo();
+        iniciarVerificadorTareas();
+        iniciarReinicioHabitDiario();
+      } else {
+        loginError.textContent = '🔴 Contraseña incorrecta.';
+        passInput.value = '';
+        passInput.focus();
+      }
+    }
+    function logout() {
+      loginScreen.style.display = 'block';
+      mainApp.style.display = 'none';
+      passInput.value = '';
+      loginError.textContent = '';
+      if (window.verifInterval) clearInterval(window.verifInterval);
+    }
+    loginBtn.addEventListener('click', login);
+    passInput.addEventListener('keydown', e => { if(e.key === 'Enter') login(); });
+    logoutBtn.addEventListener('click', logout);
 
-    // Verificar si ya hay sesión activa
-    auth.onAuthStateChanged((user) => {
-        if (user) {
-            // Usuario logueado
-            loginScreen.style.display = "none";
-            welcomeScreen.style.display = "block";
+    // ---------- LOCALSTORAGE ----------
+    function guardar(clave, data) { localStorage.setItem('kevin_'+clave, JSON.stringify(data)); }
+    function obtener(clave, def=[]) { const raw = localStorage.getItem('kevin_'+clave); return raw ? JSON.parse(raw) : def; }
+
+    // ---------- ESTADO ----------
+    let tareas = obtener('tareas');
+    let proyectos = obtener('proyectos');
+    let libros = obtener('libros');
+    let diario = localStorage.getItem('kevin_diario') || '';
+    let habits = obtener('habits');
+    let pomodoroState = { running: false, time: 25*60, phase: 'focus', interval: null };
+
+    // ---------- QUOTES ----------
+    const quotes = [
+      "La disciplina es el puente entre metas y logros.",
+      "El éxito es la suma de pequeños esfuerzos repetidos día tras día.",
+      "No cuentes los días, haz que los días cuenten.",
+      "La educación es el arma más poderosa para cambiar el mundo.",
+      "Un ingeniero no es alguien que sabe todo, sino alguien que encuentra cómo resolverlo.",
+      "El fracaso es solo la oportunidad de empezar de nuevo con más inteligencia.",
+      "Cree que puedes y ya estás a medio camino."
+    ];
+
+    // ---------- RENDER: DASHBOARD ----------
+    function renderDashboard() {
+      const total = tareas.length;
+      const pending = tareas.filter(t => !t.completada).length;
+      const done = tareas.filter(t => t.completada).length;
+      const now = new Date();
+      let late = 0;
+      let nextTask = null;
+      let nextTime = Infinity;
+      tareas.forEach(t => {
+        if (t.completada) return;
+        if (t.fecha && t.hora) {
+          const d = new Date(`${t.fecha}T${t.hora}`);
+          if (d < now) late++;
+          if (d.getTime() < nextTime) {
+            nextTime = d.getTime();
+            nextTask = t;
+          }
+        }
+      });
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statPending').textContent = pending;
+      document.getElementById('statLate').textContent = late;
+      document.getElementById('statDone').textContent = done;
+      
+      if (nextTask) {
+        const diff = Math.floor((nextTime - now.getTime()) / 60000);
+        let txt = `${nextTask.texto} (${nextTask.fecha} ${nextTask.hora})`;
+        if (diff > 0) txt += ` - ${diff} min`;
+        else txt += ' - 🔔 ¡YA!';
+        document.getElementById('nextTaskText').textContent = txt;
+      } else {
+        document.getElementById('nextTaskText').textContent = '🎉 ¡Todo completado! Sigue así.';
+      }
+      // Frase aleatoria
+      document.getElementById('quoteText').textContent = `"${quotes[Math.floor(Math.random() * quotes.length)]}"`;
+    }
+
+    // ---------- RENDER: TAREAS ----------
+    function renderTareas() {
+      const container = document.getElementById('tareasList');
+      container.innerHTML = '';
+      const ahora = new Date();
+      // Ordenar: primero las que están por vencer
+      tareas.sort((a,b) => {
+        if (a.completada && !b.completada) return 1;
+        if (!a.completada && b.completada) return -1;
+        const da = a.fecha && a.hora ? new Date(`${a.fecha}T${a.hora}`) : new Date(8640000000000000);
+        const db = b.fecha && b.hora ? new Date(`${b.fecha}T${b.hora}`) : new Date(8640000000000000);
+        return da - db;
+      });
+
+      tareas.forEach((t, idx) => {
+        const card = document.createElement('div');
+        card.className = 'item-card';
+        let statusHtml = '';
+        let metaTexto = 'Sin fecha';
+        let badgeClass = 'badge-low';
+        if (t.prioridad === 'Alta') badgeClass = 'badge-high';
+        else if (t.prioridad === 'Media') badgeClass = 'badge-medium';
+        else badgeClass = 'badge-low';
+
+        if (t.completada) {
+          statusHtml = `<span class="badge badge-done">✅ Hecho</span>`;
+        } else if (t.fecha && t.hora) {
+          const d = new Date(`${t.fecha}T${t.hora}`);
+          const diffMin = Math.floor((d - ahora) / 60000);
+          if (d < ahora) statusHtml = `<span class="badge badge-late">⏰ ATRASADA</span>`;
+          else if (diffMin <= 10) statusHtml = `<span class="badge badge-now">🔔 ¡YA!</span>`;
+          else statusHtml = `<span class="badge badge-medium">⏳ ${diffMin} min</span>`;
+          const f = t.fecha.split('-').reverse().join('/');
+          metaTexto = `📅 ${f} ⏰ ${t.hora}`;
         } else {
-            // No logueado
-            loginScreen.style.display = "block";
-            welcomeScreen.style.display = "none";
-        }
-    });
-
-    // Manejar login
-    loginForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        
-        const email = document.getElementById("loginEmail").value.trim();
-        const password = document.getElementById("loginPassword").value.trim();
-
-        if (!email || !password) {
-            mostrarError("Completa todos los campos.");
-            return;
+          statusHtml = `<span class="badge badge-medium">⏳ Sin hora</span>`;
         }
 
-        // Ocultar error anterior
-        loginError.style.display = "none";
+        card.innerHTML = `
+          <div class="card-row">
+            <div class="item-info">
+              <div class="title">
+                ${t.completada ? `<s>${escapeHtml(t.texto)}</s>` : escapeHtml(t.texto)}
+                <span class="badge ${badgeClass}">${t.prioridad || 'Media'}</span>
+                ${statusHtml}
+              </div>
+              <div class="meta"><span>${metaTexto}</span></div>
+            </div>
+            <div class="item-actions">
+              <button class="edit-btn" data-idx="${idx}" title="Editar"><i class="fas fa-pen"></i></button>
+              <button class="done-btn" data-idx="${idx}" title="Completar"><i class="fas fa-check-circle"></i></button>
+              <button class="delete-btn" data-idx="${idx}" title="Eliminar"><i class="fas fa-trash-alt"></i></button>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
 
-        try {
-            // Iniciar sesión con Firebase Auth
-            await auth.signInWithEmailAndPassword(email, password);
-            // Si llega aquí, el login fue exitoso
-            console.log("Login exitoso");
-        } catch (error) {
-            console.error("Error de login:", error);
-            let mensaje = "❌ Correo o contraseña incorrectos.";
-            if (error.code === "auth/user-not-found") {
-                mensaje = "❌ Usuario no encontrado. Asegúrate de haber pagado tu inscripción.";
-            } else if (error.code === "auth/wrong-password") {
-                mensaje = "❌ Contraseña incorrecta. Si la olvidaste, contacta al soporte.";
-            }
-            mostrarError(mensaje);
-        }
-    });
-
-    // Cerrar sesión
-    if (logoutBtn) {
-        logoutBtn.addEventListener("click", async () => {
-            await auth.signOut();
+      // Eventos (delegación o directa)
+      container.querySelectorAll('.done-btn').forEach(b => {
+        b.addEventListener('click', function() {
+          const idx = parseInt(this.dataset.idx);
+          tareas[idx].completada = !tareas[idx].completada;
+          guardar('tareas', tareas);
+          renderTareas(); renderDashboard();
         });
+      });
+      container.querySelectorAll('.delete-btn').forEach(b => {
+        b.addEventListener('click', function() {
+          const idx = parseInt(this.dataset.idx);
+          if (confirm('¿Eliminar esta tarea, Kevin?')) {
+            tareas.splice(idx, 1);
+            guardar('tareas', tareas);
+            renderTareas(); renderDashboard();
+          }
+        });
+      });
+      container.querySelectorAll('.edit-btn').forEach(b => {
+        b.addEventListener('click', function() {
+          const idx = parseInt(this.dataset.idx);
+          const t = tareas[idx];
+          const nuevo = prompt('Editar tarea:', t.texto);
+          if (nuevo !== null && nuevo.trim() !== '') {
+            t.texto = nuevo.trim();
+            guardar('tareas', tareas);
+            renderTareas(); renderDashboard();
+          }
+        });
+      });
     }
 
-    function mostrarError(mensaje) {
-        loginError.textContent = mensaje;
-        loginError.style.display = "block";
-        setTimeout(() => {
-            loginError.style.display = "none";
-        }, 4000);
+    // ---------- AGREGAR TAREA ----------
+    document.getElementById('addTareaBtn').addEventListener('click', function() {
+      const input = document.getElementById('tareaInput');
+      const fecha = document.getElementById('tareaFecha').value;
+      const hora = document.getElementById('tareaHora').value;
+      const prioridad = document.getElementById('tareaPrioridad').value;
+      const texto = input.value.trim();
+      if (!texto) return alert('Escribe la tarea.');
+      if (!fecha || !hora) return alert('Pon fecha y hora para recibir la alarma.');
+      tareas.push({ texto, completada: false, fecha, hora, prioridad });
+      guardar('tareas', tareas);
+      renderTareas(); renderDashboard();
+      input.value = ''; document.getElementById('tareaFecha').value = ''; document.getElementById('tareaHora').value = '';
+      alert('✅ Tarea guardada con alarma.');
+    });
+
+    // ---------- PROYECTOS ----------
+    function renderProyectos() {
+      const c = document.getElementById('proyectosList');
+      c.innerHTML = '';
+      proyectos.forEach((p, idx) => {
+        const div = document.createElement('div');
+        div.className = 'item-card';
+        div.innerHTML = `
+          <div class="card-row">
+            <div class="item-info"><span class="title">🚀 ${escapeHtml(p.nombre)}</span><div class="meta">${escapeHtml(p.descripcion || '')}</div></div>
+            <div class="item-actions"><button class="delete-btn" data-idx="${idx}"><i class="fas fa-trash-alt"></i></button></div>
+          </div>`;
+        c.appendChild(div);
+      });
+      c.querySelectorAll('.delete-btn').forEach(b => {
+        b.addEventListener('click', function() {
+          const idx = parseInt(this.dataset.idx);
+          proyectos.splice(idx,1); guardar('proyectos', proyectos); renderProyectos();
+        });
+      });
     }
+    document.getElementById('addProyectoBtn').addEventListener('click', function() {
+      const n = document.getElementById('proyNombre').value.trim();
+      const d = document.getElementById('proyDesc').value.trim();
+      if(!n) return alert('Nombre del proyecto');
+      proyectos.push({nombre:n, descripcion:d});
+      guardar('proyectos', proyectos); renderProyectos();
+      document.getElementById('proyNombre').value=''; document.getElementById('proyDesc').value='';
+    });
+
+    // ---------- LIBROS ----------
+    function renderLibros() {
+      const c = document.getElementById('librosList');
+      c.innerHTML = '';
+      libros.forEach((l, idx) => {
+        const div = document.createElement('div');
+        div.className = 'item-card';
+        div.innerHTML = `
+          <div class="card-row">
+            <div class="item-info"><span class="title">📖 ${escapeHtml(l.titulo)}</span><div class="meta">${escapeHtml(l.autor)} · ${escapeHtml(l.estado || '')}</div></div>
+            <div class="item-actions"><button class="delete-btn" data-idx="${idx}"><i class="fas fa-trash-alt"></i></button></div>
+          </div>`;
+        c.appendChild(div);
+      });
+      c.querySelectorAll('.delete-btn').forEach(b => {
+        b.addEventListener('click', function() {
+          const idx = parseInt(this.dataset.idx);
+          libros.splice(idx,1); guardar('libros', libros); renderLibros();
+        });
+      });
+    }
+    document.getElementById('addLibroBtn').addEventListener('click', function() {
+      const t = document.getElementById('libroTitulo').value.trim();
+      const a = document.getElementById('libroAutor').value.trim();
+      const e = document.getElementById('libroEstado').value.trim();
+      if(!t) return alert('Título');
+      libros.push({titulo:t, autor:a, estado:e});
+      guardar('libros', libros); renderLibros();
+      document.getElementById('libroTitulo').value=''; document.getElementById('libroAutor').value=''; document.getElementById('libroEstado').value='';
+    });
+
+    // ---------- DIARIO ----------
+    function renderDiario() { document.getElementById('diarioTexto').value = diario; }
+    document.getElementById('diarioTexto').addEventListener('input', function() {
+      diario = this.value; localStorage.setItem('kevin_diario', diario);
+    });
+    document.getElementById('limpiarDiarioBtn').addEventListener('click', function() {
+      if(confirm('¿Borrar todo?')) { diario = ''; localStorage.setItem('kevin_diario', ''); renderDiario(); }
+    });
+
+    // ---------- HÁBITOS ----------
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function renderHabits() {
+      const c = document.getElementById('habitsList');
+      c.innerHTML = '';
+      const today = getTodayKey();
+      habits.forEach((h, idx) => {
+        const doneToday = h.history && h.history.includes(today);
+        const div = document.createElement('div');
+        div.className = 'habit-item';
+        div.innerHTML = `
+          <span class="h-name">${escapeHtml(h.name)}</span>
+          <span class="h-check ${doneToday ? 'done' : ''}" data-idx="${idx}">${doneToday ? '✅' : '⬜'}</span>
+        `;
+        c.appendChild(div);
+      });
+      c.querySelectorAll('.h-check').forEach(el => {
+        el.addEventListener('click', function() {
+          const idx = parseInt(this.dataset.idx);
+          const today = getTodayKey();
+          if (!habits[idx].history) habits[idx].history = [];
+          const pos = habits[idx].history.indexOf(today);
+          if (pos > -1) habits[idx].history.splice(pos, 1);
+          else habits[idx].history.push(today);
+          guardar('habits', habits);
+          renderHabits();
+        });
+      });
+    }
+    function iniciarReinicioHabitDiario() {
+      // No necesita reinicio automático, ya chequea el día actual en el render.
+      // Pero si cambia el día, al renderizar se actualiza.
+    }
+    document.getElementById('addHabitBtn').addEventListener('click', function() {
+      const input = document.getElementById('habitInput');
+      const name = input.value.trim();
+      if(!name) return alert('Escribe el hábito');
+      habits.push({ name, history: [] });
+      guardar('habits', habits);
+      renderHabits();
+      input.value = '';
+    });
+
+    // ---------- POMODORO ----------
+    const timerEl = document.getElementById('pomodoroTimer');
+    const phaseEl = document.getElementById('pomodoroPhase');
+    let pomodoroInterval = null;
+    let pomodoroSeconds = 25 * 60;
+    let pomodoroPhase = 'focus'; // 'focus' o 'break'
+
+    function updatePomodoroDisplay() {
+      const mins = Math.floor(pomodoroSeconds / 60);
+      const secs = pomodoroSeconds % 60;
+      timerEl.textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+      if (pomodoroPhase === 'focus') phaseEl.textContent = '⏳ Enfoque (25min)';
+      else phaseEl.textContent = '☕ Descanso (5min)';
+    }
+    function playBeepPomodoro() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = 880; osc.type = 'square'; gain.gain.value = 0.1;
+        osc.start(); setTimeout(() => osc.stop(), 400);
+        setTimeout(() => {
+          const ctx2 = new (window.AudioContext || window.webkitAudioContext)();
+          const osc2 = ctx2.createOscillator();
+          const gain2 = ctx2.createGain();
+          osc2.connect(gain2); gain2.connect(ctx2.destination);
+          osc2.frequency.value = 1100; osc2.type = 'square'; gain2.gain.value = 0.1;
+          osc2.start(); setTimeout(() => osc2.stop(), 400);
+        }, 500);
+      } catch(e) {}
+    }
+    function startPomodoro() {
+      if (pomodoroInterval) return;
+      if (pomodoroSeconds <= 0) {
+        pomodoroSeconds = pomodoroPhase === 'focus' ? 25*60 : 5*60;
+      }
+      pomodoroInterval = setInterval(() => {
+        pomodoroSeconds--;
+        updatePomodoroDisplay();
+        if (pomodoroSeconds <= 0) {
+          clearInterval(pomodoroInterval);
+          pomodoroInterval = null;
+          playBeepPomodoro();
+          // Cambiar fase
+          if (pomodoroPhase === 'focus') {
+            pomodoroPhase = 'break';
+            pomodoroSeconds = 5 * 60;
+            alert('☕ ¡Descanso de 5 minutos!');
+          } else {
+            pomodoroPhase = 'focus';
+            pomodoroSeconds = 25 * 60;
+            alert('🔴 ¡Vuelve a enfocarte! 25 min de estudio.');
+          }
+          updatePomodoroDisplay();
+          // Notificación
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('⏰ Pomodoro', { body: `Cambio de fase: ${pomodoroPhase === 'focus' ? 'Enfoque' : 'Descanso'}` });
+          }
+        }
+      }, 1000);
+    }
+    document.getElementById('pomodoroStart').addEventListener('click', startPomodoro);
+    document.getElementById('pomodoroPause').addEventListener('click', function() {
+      if (pomodoroInterval) {
+        clearInterval(pomodoroInterval);
+        pomodoroInterval = null;
+      }
+    });
+    document.getElementById('pomodoroReset').addEventListener('click', function() {
+      if (pomodoroInterval) { clearInterval(pomodoroInterval); pomodoroInterval = null; }
+      pomodoroPhase = 'focus';
+      pomodoroSeconds = 25 * 60;
+      updatePomodoroDisplay();
+    });
+
+    // ---------- SISTEMA DE ALARMAS (TAREAS) ----------
+    function verificarTareas() {
+      const ahora = new Date();
+      let disparada = false;
+      tareas.forEach(t => {
+        if (t.completada) return;
+        if (!t.fecha || !t.hora) return;
+        const d = new Date(`${t.fecha}T${t.hora}`);
+        const diff = Math.floor((d - ahora) / 60000);
+        if (diff <= 0 && diff > -5) { // rango para no disparar varias veces
+          // Disparar alarma
+          if (!t._notified) {
+            t._notified = true;
+            disparada = true;
+            // Sonido
+            try {
+              const ctx = new (window.AudioContext || window.webkitAudioContext)();
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.connect(gain); gain.connect(ctx.destination);
+              osc.frequency.value = 880; osc.type = 'square'; gain.gain.value = 0.15;
+              osc.start(); setTimeout(() => osc.stop(), 500);
+              setTimeout(() => {
+                const ctx2 = new (window.AudioContext || window.webkitAudioContext)();
+                const osc2 = ctx2.createOscillator();
+                const gain2 = ctx2.createGain();
+                osc2.connect(gain2); gain2.connect(ctx2.destination);
+                osc2.frequency.value = 1100; osc2.type = 'square'; gain2.gain.value = 0.15;
+                osc2.start(); setTimeout(() => osc2.stop(), 400);
+              }, 600);
+            } catch(e) {}
+            // Notificación
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification('🔔 ¡Kevin, Alarma!', { body: `"${t.texto}" a las ${t.hora}` });
+            } else {
+              alert(`🔔 ¡ALARMA! ${t.texto} - ${t.hora}`);
+            }
+          }
+        } else if (diff > 0) {
+          t._notified = false; // resetear si la tarea se atrasa
+        }
+      });
+      if (disparada) {
+        guardar('tareas', tareas);
+        renderTareas();
+        renderDashboard();
+      }
+    }
+
+    function iniciarVerificadorTareas() {
+      if (window.verifInterval) clearInterval(window.verifInterval);
+      window.verifInterval = setInterval(verificarTareas, 15000);
+      setTimeout(verificarTareas, 2000);
+    }
+
+    // ---------- EXPORT / IMPORT ----------
+    document.getElementById('exportDataBtn').addEventListener('click', function() {
+      const data = {
+        tareas, proyectos, libros, habits,
+        diario: localStorage.getItem('kevin_diario') || ''
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `backup_kevin_${new Date().toISOString().slice(0,10)}.json`;
+      a.click(); URL.revokeObjectURL(url);
+    });
+    document.getElementById('importDataBtn').addEventListener('click', function() {
+      document.getElementById('importFileInput').click();
+    });
+    document.getElementById('importFileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data.tareas) { tareas = data.tareas; guardar('tareas', tareas); }
+          if (data.proyectos) { proyectos = data.proyectos; guardar('proyectos', proyectos); }
+          if (data.libros) { libros = data.libros; guardar('libros', libros); }
+          if (data.habits) { habits = data.habits; guardar('habits', habits); }
+          if (data.diario) { diario = data.diario; localStorage.setItem('kevin_diario', diario); }
+          cargarTodo();
+          alert('✅ Datos importados correctamente');
+        } catch(err) { alert('❌ Archivo inválido'); }
+      };
+      reader.readAsText(file);
+      this.value = ''; // reset
+    });
+
+    // ---------- TABS ----------
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+        document.getElementById(this.dataset.tab).classList.add('active');
+        // Renderizar específicos al cambiar
+        if (this.dataset.tab === 'tabDashboard') renderDashboard();
+        if (this.dataset.tab === 'tabHabits') renderHabits();
+      });
+    });
+
+    // ---------- CARGA TOTAL ----------
+    function cargarTodo() {
+      tareas = obtener('tareas');
+      proyectos = obtener('proyectos');
+      libros = obtener('libros');
+      habits = obtener('habits');
+      diario = localStorage.getItem('kevin_diario') || '';
+      renderTareas();
+      renderProyectos();
+      renderLibros();
+      renderDiario();
+      renderHabits();
+      renderDashboard();
+      // Resetear notificaciones fantasma
+      tareas.forEach(t => t._notified = false);
+      guardar('tareas', tareas);
+      updatePomodoroDisplay();
+    }
+
+    // ---------- UTIL ----------
+    function escapeHtml(texto) {
+      if (!texto) return '';
+      const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'};
+      return texto.replace(/[&<>"']/g, m => map[m]);
+    }
+
+    window.addEventListener('load', function() {
+      passInput.focus();
+    });
+
+  })();
 </script>
 </body>
 </html>
